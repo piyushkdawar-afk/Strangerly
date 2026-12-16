@@ -170,6 +170,7 @@ fun ChatScreen(
     var showTurnDialog by remember { mutableStateOf(false) }
     var showTruthDareDialog by remember { mutableStateOf(false) }
     var pendingPhotoBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var showMediaConsentConfirmDialog by remember { mutableStateOf(false) }
 
     // Voice recording & playback
     val voiceRecorder = remember(context) { VoiceRecorderHelper(context) }
@@ -557,8 +558,11 @@ fun ChatScreen(
                         ) {
                             IconButton(
                                 onClick = {
-                                    if (mediaAllowed) cameraLauncher.launch(null)
-                                    else viewModel.updateMediaConsent("requested")
+                                    if (mediaAllowed) {
+                                        cameraLauncher.launch(null)
+                                    } else {
+                                        showMediaConsentConfirmDialog = true
+                                    }
                                 },
                                 modifier = Modifier.testTag("camera_button")
                             ) {
@@ -575,7 +579,7 @@ fun ChatScreen(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                         )
                                     } else {
-                                        viewModel.updateMediaConsent("requested")
+                                        showMediaConsentConfirmDialog = true
                                     }
                                 },
                                 modifier = Modifier.testTag("gallery_button")
@@ -791,10 +795,55 @@ fun ChatScreen(
         FullscreenDisappearingPhotoViewer(
             viewerState = photoViewerState!!,
             strings = strings,
+            onReveal = { viewModel.revealPhotoAndStartCountdown() },
             onClose = { viewModel.closeAndExpirePhoto() },
             onReport = {
                 viewModel.closeAndExpirePhoto()
                 showReportDialog = true
+            }
+        )
+    }
+
+    if (showMediaConsentConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showMediaConsentConfirmDialog = false },
+            icon = {
+                Icon(
+                    Icons.Rounded.CameraAlt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            title = {
+                Text("Photo Sharing Consent", fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Photos in Strangerly require mutual consent between both strangers for privacy and safety.\n\n" +
+                    "• All received photos are blurred until you tap to reveal\n" +
+                    "• Disappearing photos automatically delete permanently 10 seconds after viewing\n" +
+                    "• All photos are screened by content safety before delivery\n\n" +
+                    "Would you like to send a photo sharing consent request to $partnerName?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showMediaConsentConfirmDialog = false
+                        viewModel.updateMediaConsent("requested")
+                    },
+                    modifier = Modifier.testTag("request_media_consent_dialog_button")
+                ) {
+                    Text("Request Consent")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showMediaConsentConfirmDialog = false }
+                ) {
+                    Text("Cancel")
+                }
             }
         )
     }

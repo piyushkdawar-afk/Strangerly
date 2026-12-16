@@ -56,6 +56,13 @@ object ImageSanitizer {
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
+    fun createFastBlurBitmap(bitmap: Bitmap, scaleDown: Int = 12): Bitmap {
+        val smallW = (bitmap.width / scaleDown).coerceAtLeast(4)
+        val smallH = (bitmap.height / scaleDown).coerceAtLeast(4)
+        val small = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true)
+        return Bitmap.createScaledBitmap(small, bitmap.width, bitmap.height, true)
+    }
+
     fun compressToBase64(bitmap: Bitmap, maxBytes: Int = 180_000): String {
         val scaled = scaleBitmap(bitmap, 720)
         var quality = 78

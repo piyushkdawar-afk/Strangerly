@@ -19,6 +19,10 @@ import com.example.ui.screens.IceBreakerSuggestionCard
 import com.example.ui.screens.MessageBubbleItem
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.theme.StrangerlyTheme
+import android.graphics.Bitmap
+import com.example.model.MediaItem
+import com.example.ui.screens.FullscreenDisappearingPhotoViewer
+import com.example.viewmodel.ActivePhotoViewerState
 import com.example.viewmodel.IceBreakerSuggestion
 import com.example.viewmodel.MatchmakingState
 import com.example.viewmodel.MessageTranslationState
@@ -189,5 +193,39 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("message_translate_prompt_msg_1").assertIsDisplayed().performClick()
         composeTestRule.waitForIdle()
         assertTrue(translateClicked)
+    }
+
+    @Test
+    fun disappearingPhotoViewerStartsBlurredAndRevealsOnConsentTap() {
+        var revealed = false
+        var closed = false
+        val dummyBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+        val dummyBlurred = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+        val viewerState = ActivePhotoViewerState(
+            media = MediaItem(id = "media_1", caption = "Look at this view"),
+            bitmap = dummyBitmap,
+            blurredBitmap = dummyBlurred,
+            remainingSec = 10,
+            isRevealed = false
+        )
+        val strings = stringsFor(AppLanguage.ENGLISH)
+        composeTestRule.setContent {
+            StrangerlyTheme(darkTheme = true) {
+                FullscreenDisappearingPhotoViewer(
+                    viewerState = viewerState,
+                    strings = strings,
+                    onReveal = { revealed = true },
+                    onClose = { closed = true },
+                    onReport = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("blurred_reveal_card", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("🔒 Blurred Disappearing Photo", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("reveal_photo_button", useUnmergedTree = true).assertExists().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(revealed)
     }
 }

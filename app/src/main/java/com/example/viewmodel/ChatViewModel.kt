@@ -32,8 +32,9 @@ import kotlinx.coroutines.launch
 data class ActivePhotoViewerState(
     val media: MediaItem,
     val bitmap: Bitmap?,
-    val remainingSec: Int,
-    val isViewOnce: Boolean
+    val blurredBitmap: Bitmap? = null,
+    val remainingSec: Int = 10,
+    val isRevealed: Boolean = false
 )
 
 data class IceBreakerSuggestion(
@@ -409,7 +410,7 @@ class ChatViewModel(
             val res = chatRepo.fetchMediaItem(mediaId)
             val item = res.getOrNull()
             if (item == null || item.expired || item.payloadBase64.isBlank()) {
-                _chatNotice.value = "Photo expired"
+                _chatNotice.value = "Photo expired and auto-deleted."
                 return@launch
             }
             val bitmap = ImageSanitizer.decodeBase64ToBitmap(item.payloadBase64)
@@ -417,25 +418,31 @@ class ChatViewModel(
                 _chatNotice.value = "Unable to decode photo"
                 return@launch
             }
+            val blurred = ImageSanitizer.createFastBlurBitmap(bitmap, 14)
             chatRepo.markMediaViewed(item)
-            val isViewOnce = item.expiryMode == PhotoExpiryMode.VIEW_ONCE.wireValue
-            val totalSec = if (isViewOnce) 8 else item.durationSec.toInt().coerceIn(5, 30)
             _photoViewerState.value = ActivePhotoViewerState(
                 media = item,
                 bitmap = bitmap,
-                remainingSec = totalSec,
-                isViewOnce = isViewOnce
+                blurredBitmap = blurred,
+                remainingSec = 10,
+                isRevealed = false
             )
-            photoTimerJob?.cancel()
-            photoTimerJob = viewModelScope.launch {
-                var left = totalSec
-                while (isActive && left > 0) {
-                    delay(1000L)
-                    left -= 1
-                    _photoViewerState.value = _photoViewerState.value?.copy(remainingSec = left)
-                }
-                closeAndExpirePhoto()
+        }
+    }
+
+    fun revealPhotoAndStartCountdown() {
+        val current = _photoViewerState.value ?: return
+        if (current.isRevealed) return
+        _photoViewerState.value = current.copy(isRevealed = true)
+        photoTimerJob?.cancel()
+        photoTimerJob = viewModelScope.launch {
+            var left = 10
+            while (isActive && left > 0) {
+                delay(1000L)
+                left -= 1
+                _photoViewerState.value = _photoViewerState.value?.copy(remainingSec = left)
             }
+            closeAndExpirePhoto()
         }
     }
 
@@ -444,7 +451,7 @@ class ChatViewModel(
         photoTimerJob = null
         val active = _photoViewerState.value
         _photoViewerState.value = null
-        if (active != null && active.media.senderId != currentUserId) {
+        if (active != null) {
             viewModelScope.launch {
                 chatRepo.expireAndWipeMedia(active.media.id)
             }

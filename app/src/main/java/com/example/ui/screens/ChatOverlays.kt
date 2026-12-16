@@ -69,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -217,38 +218,60 @@ fun MessageBubbleItem(
                             )
                         }
                         message.type == "photo" -> {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.Black.copy(alpha = 0.28f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.Black.copy(alpha = 0.25f)),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(Icons.Rounded.BlurOn, contentDescription = null, tint = textColor)
-                                }
-                                Column {
-                                    Text(
-                                        text = strings.tapToViewPhoto,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = textColor,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    val modeLabel = message.photoExpiryMode ?: "once"
-                                    Text(
-                                        text = "Disappearing ($modeLabel)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = textColor.copy(alpha = 0.78f)
-                                    )
-                                    if (message.text.isNotBlank() && message.text != "Disappearing photo") {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                Brush.linearGradient(
+                                                    listOf(
+                                                        Color(0xFF8B5CF6).copy(alpha = 0.5f),
+                                                        Color(0xFFEC4899).copy(alpha = 0.5f)
+                                                    )
+                                                )
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.BlurOn,
+                                            contentDescription = "Blurred photo",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = message.text,
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = "🔒 Blurred Photo",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
                                             color = textColor
                                         )
+                                        Text(
+                                            text = "Tap to view • Auto-deletes in 10s",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = textColor.copy(alpha = 0.85f)
+                                        )
+                                        if (message.text.isNotBlank() && message.text != "Disappearing photo") {
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = message.text,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = textColor
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -466,7 +489,7 @@ fun PhotoPreviewDialog(
 ) {
     var workingBitmap by remember(initialBitmap) { mutableStateOf(initialBitmap) }
     var caption by remember { mutableStateOf("") }
-    var expiryMode by remember { mutableStateOf(PhotoExpiryMode.VIEW_ONCE) }
+    var expiryMode by remember { mutableStateOf(PhotoExpiryMode.TEN_SEC) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -570,6 +593,7 @@ fun PhotoPreviewDialog(
 fun FullscreenDisappearingPhotoViewer(
     viewerState: ActivePhotoViewerState,
     strings: StrangerlyStrings,
+    onReveal: () -> Unit,
     onClose: () -> Unit,
     onReport: () -> Unit
 ) {
@@ -583,9 +607,15 @@ fun FullscreenDisappearingPhotoViewer(
                 .background(Color.Black)
                 .safeDrawingPadding()
         ) {
-            if (viewerState.bitmap != null) {
+            val displayBitmap = if (viewerState.isRevealed) {
+                viewerState.bitmap
+            } else {
+                viewerState.blurredBitmap ?: viewerState.bitmap
+            }
+
+            if (displayBitmap != null) {
                 Image(
-                    bitmap = viewerState.bitmap.asImageBitmap(),
+                    bitmap = displayBitmap.asImageBitmap(),
                     contentDescription = "Disappearing photo",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
@@ -601,6 +631,58 @@ fun FullscreenDisappearingPhotoViewer(
                 }
             }
 
+            // If not yet revealed, show blurred overlay and tap to reveal CTA
+            if (!viewerState.isRevealed && displayBitmap != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable(onClick = onReveal),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color(0xFF161622).copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.6f)),
+                        modifier = Modifier
+                            .padding(24.dp)
+                            .testTag("blurred_reveal_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.BlurOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(42.dp)
+                            )
+                            Text(
+                                text = "🔒 Blurred Disappearing Photo",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "Photo is blurred for privacy. Once revealed, it will auto-delete permanently in 10 seconds.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.8f),
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = onReveal,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.testTag("reveal_photo_button")
+                            ) {
+                                Text("Tap to Reveal (10s)")
+                            }
+                        }
+                    }
+                }
+            }
+
             // Top countdown & actions
             Row(
                 modifier = Modifier
@@ -610,20 +692,33 @@ fun FullscreenDisappearingPhotoViewer(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    val total = if (viewerState.isViewOnce) 8f else viewerState.media.durationSec.toFloat().coerceAtLeast(5f)
-                    CircularProgressIndicator(
-                        progress = { (viewerState.remainingSec / total).coerceIn(0f, 1f) },
-                        color = MaterialTheme.colorScheme.secondary,
-                        trackColor = Color.White.copy(alpha = 0.25f),
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = "${viewerState.remainingSec}",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                if (viewerState.isRevealed) {
+                    Box(contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            progress = { (viewerState.remainingSec / 10f).coerceIn(0f, 1f) },
+                            color = MaterialTheme.colorScheme.secondary,
+                            trackColor = Color.White.copy(alpha = 0.25f),
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Text(
+                            text = "${viewerState.remainingSec}s",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.Black.copy(alpha = 0.6f)
+                    ) {
+                        Text(
+                            text = "🔒 Blurred Preview",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                 }
 
                 Row {
@@ -636,12 +731,12 @@ fun FullscreenDisappearingPhotoViewer(
                 }
             }
 
-            // Bottom caption + screenshot notice
+            // Bottom caption + auto-delete notice
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .background(Color.Black.copy(alpha = 0.65f))
+                    .background(Color.Black.copy(alpha = 0.72f))
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -654,8 +749,12 @@ fun FullscreenDisappearingPhotoViewer(
                     Spacer(Modifier.height(6.dp))
                 }
                 Text(
-                    text = strings.screenshotPrivacyNotice,
-                    color = Color.White.copy(alpha = 0.7f),
+                    text = if (viewerState.isRevealed) {
+                        "Auto-deletes from server in ${viewerState.remainingSec} seconds"
+                    } else {
+                        "Disappearing photo: Auto-deletes 10 seconds after reveal"
+                    },
+                    color = Color.White.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center
                 )

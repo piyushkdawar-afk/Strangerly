@@ -527,18 +527,12 @@ class ChatAndMatchmakingRepository(
         val path = "media/$mediaId"
         return try {
             requireUserId()
-            db.document(path).update(
-                mapOf(
-                    "expired" to true,
-                    "payloadBase64" to "",
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            db.document(path).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
+            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }
