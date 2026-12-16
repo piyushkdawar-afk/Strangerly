@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account record storing preferences, age/policy consent, recent match history, and moderation status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner" },
+        "anonymousName": { "type": "string", "description": "Generated anonymous handle" },
+        "avatarId": { "type": "string", "description": "Selected anonymous illustrated avatar identifier" },
+        "ageConfirmed": { "type": "boolean", "description": "18+ age confirmation attestation" },
+        "guidelinesAccepted": { "type": "boolean", "description": "Community guidelines acceptance" },
+        "privacyAccepted": { "type": "boolean", "description": "Privacy policy acceptance" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "hinglish", "any"] },
+        "appLanguage": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "country": { "type": "string" },
+        "gender": { "type": "string" },
+        "preferredGender": { "type": "string" },
+        "interests": { "type": "array", "description": "Up to 5 selected interest tags" },
+        "recentMatchedUids": { "type": "array", "description": "Up to 10 recently matched UIDs to avoid immediate repeats" },
+        "suspended": { "type": "boolean", "description": "Account suspension status controlled by moderators" },
+        "strikes": { "type": "integer", "description": "Moderation strike counter" },
+        "totalChats": { "type": "integer", "description": "Completed chat count" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "anonymousName", "avatarId", "ageConfirmed", "guidelinesAccepted",
+        "privacyAccepted", "preferredLanguage", "appLanguage", "country", "gender",
+        "preferredGender", "interests", "recentMatchedUids", "suspended", "strikes",
+        "totalChats", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Strictly non-PII anonymous public profile and online presence record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "anonymousName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "interests": { "type": "array" },
+        "preferredLanguage": { "type": "string" },
+        "country": { "type": "string" },
+        "gender": { "type": "string" },
+        "online": { "type": "boolean" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "anonymousName", "avatarId", "interests", "preferredLanguage",
+        "country", "gender", "online", "lastActiveAt", "updatedAt"
+      ]
+    },
+    "MatchmakingQueueEntry": {
+      "title": "MatchmakingQueueEntry",
+      "description": "Real-time matchmaking queue entry keyed by userId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "anonymousName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "interests": { "type": "array" },
+        "preferredLanguage": { "type": "string" },
+        "country": { "type": "string" },
+        "gender": { "type": "string" },
+        "preferredGender": { "type": "string" },
+        "relaxPreferences": { "type": "boolean" },
+        "blockedUids": { "type": "array" },
+        "recentMatchedUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["waiting", "matched", "cancelled"] },
+        "matchedRoomId": { "type": "string" },
+        "matchedPartnerUid": { "type": "string" },
+        "enteredAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "anonymousName", "avatarId", "interests", "preferredLanguage",
+        "country", "gender", "preferredGender", "relaxPreferences", "blockedUids",
+        "recentMatchedUids", "status", "enteredAt", "updatedAt"
+      ]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Private 1-on-1 chat room metadata, consent state, typing state, and mini-game state.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantAvatars": { "type": "object" },
+        "sharedInterests": { "type": "array" },
+        "roomType": { "type": "string", "enum": ["stranger", "reconnected"] },
+        "status": { "type": "string", "enum": ["active", "ended"] },
+        "endedBy": { "type": "string" },
+        "mediaConsent": { "type": "object" },
+        "typingUids": { "type": "array" },
+        "activeGame": { "type": "string" },
+        "gamePrompt": { "type": "string" },
+        "gamePromptId": { "type": "string" },
+        "mysteryAnswers": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participantUids", "participantNames", "participantAvatars", "sharedInterests",
+        "roomType", "status", "mediaConsent", "typingUids", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message in a private chat room with denormalized memberUids.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "type": { "type": "string", "enum": ["text", "photo", "voice", "system", "icebreaker", "game"] },
+        "text": { "type": "string" },
+        "mediaId": { "type": "string" },
+        "mediaDurationSec": { "type": "integer" },
+        "photoExpiryMode": { "type": "string" },
+        "replyToId": { "type": "string" },
+        "replyToPreview": { "type": "string" },
+        "reactions": { "type": "object" },
+        "readBy": { "type": "array" },
+        "deleted": { "type": "boolean" },
+        "flaggedLink": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomId", "senderId", "memberUids", "type", "text",
+        "reactions", "readBy", "deleted", "flaggedLink", "createdAt", "updatedAt"
+      ]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Ephemeral encrypted-to-room disappearing photo or voice message.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "mediaType": { "type": "string", "enum": ["photo", "voice"] },
+        "payloadBase64": { "type": "string" },
+        "caption": { "type": "string" },
+        "expiryMode": { "type": "string", "enum": ["once", "5s", "10s", "30s", "voice_60s"] },
+        "durationSec": { "type": "integer" },
+        "viewedBy": { "type": "array" },
+        "expired": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomId", "senderId", "memberUids", "mediaType", "payloadBase64",
+        "expiryMode", "durationSec", "viewedBy", "expired", "createdAt", "updatedAt"
+      ]
+    },
+    "ConnectionRequest": {
+      "title": "ConnectionRequest",
+      "description": "Private directional reconnect interest record; invisible to target unless mutual.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromAvatar": { "type": "string" },
+        "roomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "fromName", "fromAvatar", "roomId", "createdAt"]
+    },
+    "Connection": {
+      "title": "Connection",
+      "description": "Saved mutual reconnect record between two users.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "object" },
+        "memberAvatars": { "type": "object" },
+        "nicknames": { "type": "object" },
+        "roomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "memberNames", "memberAvatars", "nicknames", "roomId", "createdAt", "updatedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User block list entry.",
+      "type": "object",
+      "properties": {
+        "blockerUid": { "type": "string" },
+        "blockedUid": { "type": "string" },
+        "blockedName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockerUid", "blockedUid", "blockedName", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "User safety report with preserved moderation snippet.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reportedName": { "type": "string" },
+        "roomId": { "type": "string" },
+        "category": { "type": "string" },
+        "details": { "type": "string" },
+        "evidenceSnippet": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed", "action_taken"] },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reporterUid", "reportedUid", "reportedName", "roomId", "category",
+        "details", "evidenceSnippet", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ModerationAction": {
+      "title": "ModerationAction",
+      "description": "Audit log for human and automated moderation actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["warn", "suspend", "unsuspend", "dismiss_report", "ai_auto_block"] },
+        "reason": { "type": "string" },
+        "reportId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "targetUid", "actionType", "reason", "createdAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Server-verified subscription status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "premium"] },
+        "status": { "type": "string", "enum": ["inactive", "active"] },
+        "provider": { "type": "string", "enum": ["none", "google_play", "razorpay"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "plan", "status", "provider", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account settings and moderation state"
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Anonymous public profile and live online indicator"
+    },
+    "/matchmakingQueue/{userId}": {
+      "schema": { "$ref": "#/entities/MatchmakingQueueEntry" },
+      "description": "Real-time matchmaking queue"
+    },
+    "/chatRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Private 1-on-1 chat rooms"
+    },
+    "/chatRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a private chat room"
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Ephemeral participant-only photos and voice clips"
+    },
+    "/connectionRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ConnectionRequest" },
+      "description": "Private reconnect likes"
+    },
+    "/connections/{connectionId}": {
+      "schema": { "$ref": "#/entities/Connection" },
+      "description": "Mutual reconnects"
+    },
+    "/blockedUsers/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Blocked user records"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Abuse and safety reports"
+    },
+    "/moderationActions/{actionId}": {
+      "schema": { "$ref": "#/entities/ModerationAction" },
+      "description": "Moderation audit logs"
+    },
+    "/subscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Future monetisation subscription records"
+    }
+  }
+}

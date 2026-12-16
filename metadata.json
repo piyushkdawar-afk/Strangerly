@@ -1,0 +1,6 @@
+{
+  "name": "Strangerly",
+  "description": "Meet someone. Share a moment. Real-time anonymous stranger chat with interest-based matchmaking, consent-based disappearing photos, voice messages, mutual reconnects, and AI safety moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
